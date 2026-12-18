@@ -1,4 +1,5 @@
 # 3D cell segmentation comparison 
+
 PPT link: https://canva.link/rsiwg7el5wm2hy5
 
 This project prepares one shared 3D input, runs the available pretrained model adapters on your computer, and builds a static comparison site. The site opens directly from `site/index.html`; it needs no server or browser libraries.
