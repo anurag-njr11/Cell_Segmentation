@@ -1,5 +1,4 @@
-# 3D cell segmentation comparison (local Windows workflow)
-
+# 3D cell segmentation comparison 
 This project prepares one shared 3D input, runs the available pretrained model adapters on your computer, and builds a static comparison site. The site opens directly from `site/index.html`; it needs no server or browser libraries.
 
 ## 1. Create the local project environment
