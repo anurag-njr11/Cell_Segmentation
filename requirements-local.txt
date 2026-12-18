@@ -1,0 +1,6 @@
+numpy>=1.26,<3
+scipy>=1.11
+tifffile>=2024.8
+pillow>=10
+matplotlib>=3.8
+scikit-image>=0.22

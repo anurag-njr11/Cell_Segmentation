@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D cell segmentation: model comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16181a;--card:#1d2023;--well:#0c0d0e;--line:#2c3034;--line2:#3a3f44;--text:#e3e5e7;--muted:#8b9298;--faint:#5d646a;--ink:#f4f5f6;--warn:#d9b45a;
+ --m0:#6aa5de;--m1:#e0925a;--m2:#b28fd9;--m3:#cfc062;--m4:#e27a8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "IBM Plex Sans","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1480px;margin:0 auto;padding:0 32px 64px}
+a{color:var(--text);text-decoration-color:var(--faint);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text)}
+h1{font-size:34px;line-height:1.15;margin:0 0 12px;font-weight:600;letter-spacing:-.015em;max-width:24ch}
+h2{font-size:20px;font-weight:600;margin:56px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+h2+.sub{color:var(--muted);margin:0 0 18px;max-width:78ch}
+h3{font-size:15px;font-weight:600;margin:0}
+.lead{color:var(--muted);max-width:70ch;margin:0;font-size:16.5px}
+.top{padding-top:40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 56px;align-items:start}
+.chips{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:4px 0 0;padding:14px 0 0;list-style:none;font-size:13.5px;border-top:1px solid var(--line)}
+.chips li{display:contents}
+.chips span{color:var(--muted)}
+.chips b{color:var(--text);font-weight:500}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;margin:12px 0 0;padding:0;list-style:none;border:1px solid var(--line)}
+.steps li{padding:14px 18px;color:var(--muted);font-size:14px}
+.steps li+li{border-left:1px solid var(--line)}
+.steps b{color:var(--text);font-weight:600}
+.warnbox{grid-column:1/-1;margin:0;padding:2px 0 2px 14px;border-left:2px solid var(--warn);font-size:14px;color:var(--muted);max-width:100ch}
+.warnbox b{color:var(--text)}
+
+#bar+h2{border-top:0;margin-top:40px;padding-top:0}
+#bar{position:sticky;top:0;z-index:5;background:#16181af2;backdrop-filter:blur(8px);border-bottom:1px solid var(--line2);margin:36px -32px 0;padding:10px 32px;display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center}
+.ctl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.ctl:first-child{gap:14px}
+#z{width:300px;accent-color:var(--ink);height:18px}
+#zn{color:var(--ink);font-size:22px;font-weight:600;letter-spacing:-.01em;min-width:7ch;line-height:1}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:3px;overflow:hidden}
+.seg button{background:transparent;color:var(--muted);border:0;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#111;font-weight:600}
+button:focus-visible,input:focus-visible,summary:focus-visible,.s:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:0;border:1px solid var(--line)}
+.chart{padding:18px 22px}
+.chart+.chart{border-left:1px solid var(--line)}
+.chart h3{margin-bottom:2px}.chart .sub{color:var(--muted);font-size:13px;margin:0 0 14px;max-width:60ch}
+.row{display:grid;grid-template-columns:170px 1fr 96px;align-items:center;gap:14px;padding:5px 0}
+.row:hover .name{color:var(--ink)}
+.name{display:flex;align-items:center;gap:9px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;flex:none;background:var(--c)}
+.track{height:12px;border-left:1px solid var(--line2)}
+.track{position:relative}
+.fill{position:absolute;left:0;top:0;height:100%;background:var(--c);min-width:2px;transition:width .25s}
+.fill.ghost{opacity:.28}
+.val{text-align:right;font-size:14px}
+.val small{color:var(--muted)}
+.row.na .val{color:var(--faint)}
+
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:28px}
+.p{background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0;padding-bottom:4px}
+.p>header{padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;height:64px;overflow:hidden}
+.p>header .dot{width:12px;height:12px}
+.kpis{margin-left:auto;display:flex;gap:22px;font-size:12px;color:var(--muted);text-align:right}
+.kpis b{color:var(--ink);font-size:18px;font-weight:600;display:block;line-height:1.15}
+.lbl{font-size:12px;color:var(--faint);padding:8px 16px 5px}
+.s{position:relative;background:var(--well);cursor:zoom-in;margin:0 16px}.p.big{grid-column:1/-1}.p.big .s{cursor:zoom-out}
+.s img{width:100%;display:block}.s img+img{position:absolute;inset:0}
+.td{width:calc(100% - 32px);margin:0 16px;display:block;background:var(--well);aspect-ratio:880/550;object-fit:cover}
+.cap{font-size:12.5px;color:var(--muted);padding:7px 16px 0;margin:0}
+.flags{display:flex;flex-direction:column;gap:6px;padding:10px 16px 0}
+.flag{font-size:13px;border-left:2px solid var(--warn);padding:1px 10px;color:#e6cf93}
+details{border-top:1px solid var(--line);padding:10px 16px;margin-top:auto}
+.p>.flags+details,.p>.notes+details,.p>.cap+details{margin-top:14px}
+summary{cursor:pointer;color:var(--muted);font-size:13.5px}
+summary:hover{color:var(--text)}
+dl{display:grid;grid-template-columns:130px 1fr;gap:7px 16px;margin:12px 0 4px;font-size:13.5px}
+dt{color:var(--muted)}dd{margin:0}
+code{font-size:12.5px;background:#ffffff0d;padding:1px 5px;border-radius:2px}
+.p.off .body{padding:20px 16px;color:var(--muted)}
+.p.off>header{color:var(--muted)}
+.notes{margin:12px 16px 0;padding:2px 0 2px 12px;border-left:2px solid var(--line2);font-size:14px}
+
+.tw{overflow-x:auto;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tbody tr:hover td,tr:hover td{background:#ffffff05}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:12.5px;vertical-align:bottom;background:var(--card)}
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 32px;margin:16px 0 0;font-size:13.5px;color:var(--muted)}
+.defs b{color:var(--text);font-weight:600}
+#d p{margin:6px 0;max-width:100ch}
+.lim{color:var(--muted);max-width:100ch;padding-left:20px}.lim li{margin:5px 0}.lim li::marker{color:var(--faint)}
+footer{margin-top:44px;color:var(--faint);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+
+#tip{position:fixed;background:#0c0d0ef2;border:1px solid var(--line2);padding:4px 9px;border-radius:2px;pointer-events:none;z-index:20;font-size:13px}
+@media (max-width:900px){.top{grid-template-columns:1fr}.steps li+li{border-left:0;border-top:1px solid var(--line)}.chart+.chart{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:640px){main{padding:0 16px 48px}#bar{margin:28px -16px 0;padding:10px 16px}#z{width:min(100%,220px)}#g{gap:20px}.s{margin:0 10px}.td{width:calc(100% - 20px);margin:0 10px}.p>header{height:auto;min-height:56px}h1{font-size:28px}.row{grid-template-columns:120px 1fr 80px}.kpis{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+<div id="tip" hidden></div>
+<main>
+<header class="top">
+  <div>
+  <h1>Which pre-trained model segments our cells best?</h1>
+  <p class="lead">Five ready-made 3D cell segmentation models were run, untuned, on the same zebrafish larva image. This page puts their results side by side so you can judge them by eye.</p>
+  </div>
+  <ul class="chips" id="chips"></ul>
+  <ol class="steps">
+    <li><b>Move the slice slider</b> to step through the 30 depth slices. Every image moves together.</li>
+    <li><b>Each coloured outline is one cell</b> found by that model. Hover a cell to see its ID and size; click a slice image to widen it (then ← → change slice), click again to shrink.</li>
+    <li><b>Compare against the input</b> (top-left). Good results follow the real cell rings: no merged neighbours, no cells cut into pieces.</li>
+  </ol>
+  <p class="warnbox"><b>Counts are not accuracy.</b> There is no hand-made ground truth for this image, so nothing here scores the models. More cells can simply mean a model is cutting cells into fragments.</p>
+</header>
+
+<div id="bar" role="toolbar" aria-label="View controls">
+  <label class="ctl">Slice <input id="z" type="range" min="0"> <span id="zn"></span></label>
+  <span class="ctl">Outlines <span class="seg" data-ctl="o"><button data-v="1">On</button><button data-v="0">Off</button></span></span>
+  <span class="ctl">Labels <span class="seg" data-ctl="k"><button data-v="raw" title="Exactly what the model returned">Raw</button><button data-v="clean" title="Same cleanup for every model: holes filled, one piece per cell, tiny objects removed">Cleaned</button></span></span>
+  <span class="ctl">3D view <span class="seg" data-ctl="v"><button data-v="oblique">Oblique</button><button data-v="top">Top</button><button data-v="side">Side</button></span></span>
+</div>
+
+<h2>At a glance</h2>
+<p class="sub">How many objects each model found, and how big they typically are. Switch <b>Raw / Cleaned</b> above to compare.</p>
+<div class="charts">
+  <div class="chart"><h3>Cells found</h3><p class="sub">Solid: objects of at least 10 µm³. Faded: all objects, including specks too small to be a cell.</p><div id="c1"></div></div>
+  <div class="chart"><h3>Typical cell size</h3><p class="sub">Median object volume in µm³. A whole cell about 10 µm across is on the order of a few hundred µm³; tiny values point to fragments or specks.</p><div id="c2"></div></div>
+</div>
+
+<h2>Side by side</h2>
+<p class="sub">Top image: one depth slice with each model's cell outlines. Bottom image: all cells in 3D, one colour per cell, depth drawn to true scale.</p>
+<div id="g"></div>
+
+<h2>The numbers</h2>
+<p class="sub">Descriptive statistics for the selected labels (raw or cleaned). Hover a column heading for its meaning.</p>
+<div class="tw"><table id="t"></table></div>
+<div class="defs">
+  <div><b>Cells ≥ 10 µm³:</b> objects big enough to be a cell; anything smaller is a speck. A whole cell here is several hundred µm³.</div>
+  <div><b>Background rule:</b> if one object covers over a quarter of the whole volume, it is background and is left out. Only PlantSeg triggered this.</div>
+  <div><b>Median size / middle 50%:</b> the typical object volume, and the range covering the middle half of all objects.</div>
+  <div><b>Volume labelled:</b> share of the whole image assigned to a cell. The cells occupy a minority of this image, so very high values mean background was labelled too.</div>
+  <div><b>Touch image edge:</b> objects cut by the image border, so only partly visible.</div>
+  <div><b>Under 3 slices:</b> objects only 1–2 slices deep (under ~2 µm); often fragments.</div>
+  <div><b>In pieces:</b> raw IDs made of several disconnected parts; the cleanup keeps only the largest part.</div>
+</div>
+<div id="d" style="margin-top:18px"></div>
+
+<h2>Keep in mind</h2>
+<ul class="lim">
+  <li>No model was trained on zebrafish larvae with a dim EGFP cell-outline signal, so all five are out of their home domain.</li>
+  <li>The models were built for different things: nuclei (CellSeg3D), plant cell membranes (PlantSeg) and general cells (Cellpose, micro-SAM). Differences can reflect training data rather than model quality.</li>
+  <li>The stack is thin (30 slices, 0.96 µm apart), which limits methods that rely on 3D context.</li>
+  <li>Every model got the identical preprocessed input (same file fingerprint) and its documented default settings; only voxel size and, for Cellpose 3, cell diameter were set.</li>
+  <li>The natural next step is to hand-label a few small crops, which would turn this visual comparison into a measured one.</li>
+</ul>
+<footer id="foot"></footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+const $=i=>document.getElementById(i),{meta,cards}=DATA,p=meta.preprocessing,[Z,H,W]=meta.shape;
+const st={z:Z>>1,o:'1',k:'raw',v:'oblique'};
+const col=c=>`var(--m${cards.indexOf(c)})`, ok=()=>cards.filter(c=>c.ok);
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const um=v=>v>=1000?(v/1000).toFixed(1)+'k':v;
+
+// header chips
+$('chips').innerHTML=[
+ ['Channel',`${p.channel} (EGFP)`],['Region',`top ${p.crop_y_fraction*100}% of each slice`],
+ ['Size',`${W} × ${H} px × ${Z} slices`],['Voxel',`${meta.xy_um} × ${meta.xy_um} × ${meta.z_um} µm`],
+ ['Preprocessing',`depth correction, background σ ${p.background_gaussian_sigma_xy_px} px, denoise σ ${p.denoise_gaussian_sigma_xy_px} px, contrast ${p.normalization_percentiles.join('–')} percentile`]
+].map(([k,v])=>`<li><span>${k}</span><b>${esc(v)}</b></li>`).join('');
+
+// panels
+const slice=id=>`<div class="s" tabindex="0" role="button" aria-label="Enlarge slice view">
+ <img class="base" alt="Input slice">${id?`<img class="ov" data-m="${id}" alt="Cell outlines">`:''}</div>`;
+function flags(c){const out=[],r=c.raw;
+ if(c.bg_raw)out.push(`One object covered ${c.bg_raw}% of the whole volume. It is the background, not a cell, so it is left out of the outlines, 3D view and numbers (same rule for every model).`);
+ if(c.pred!=null)out.push(`The model's cell signal does follow the bright cells, but only weakly: even dark background scores above its default 0.4 cutoff, so ${c.pred}% of the volume counts as cell and fuses into one huge object. The default cleanup, made for small nuclei, deletes objects over 500 voxels, so only specks remain.`);
+ if(r.n===0)out.push('No objects found.');
+ if(r.cover>50)out.push(`Labels cover ${r.cover}% of the whole volume: background is being cut into “cells” too.`);
+ if(r.median<1)out.push('Most objects are under 1 µm³: these look like specks, not cells.');
+ if(r.thin>50)out.push(`${r.thin}% of objects are only 1–2 slices deep.`);
+ if(r.split>50)out.push(`${r.split}% of raw cell IDs are split into disconnected pieces.`);
+ return out.map(f=>`<div class="flag">${esc(f)}</div>`).join('');}
+function about(c){const[n,w,d,tr,fit,src]=c.info,r=c.runtime||{};
+ const secs=c.raw&&c.raw.secs;
+ return `<details><summary>About this model</summary><dl>
+ <dt>What it is</dt><dd>${esc(w)}</dd><dt>How it does 3D</dt><dd>${esc(d)}</dd><dt>Trained on</dt><dd>${esc(tr)}</dd>
+ <dt>Expected fit</dt><dd>${esc(fit)}</dd>
+ ${r.package?`<dt>Software</dt><dd>${esc(r.package)} ${esc(r.version||'')}${r.gpu?` · ${esc(r.gpu)}`:''}${secs?` · ${(secs/60).toFixed(1)} min`:''}</dd>`:''}
+ <dt>Source</dt><dd><a href="${src}">${esc(src.replace('https://',''))}</a></dd>
+ ${c.ok?`<dt>Label files</dt><dd><a href="../outputs/${c.id}/labels.tif">raw labels.tif</a> · <a href="../outputs/${c.id}/labels_clean.tif">cleaned labels.tif</a></dd>`:''}
+ </dl></details>`;}
+$('g').innerHTML=`<section class="p" style="--c:#8b9298"><header><h3>Input image</h3><span class="kpis"><span>what every model sees</span></span></header>
+ <div class="lbl">Slice</div>${slice()}<p class="cap">Preprocessed EGFP signal, the exact array every model received.</p>
+ <div class="lbl">3D</div><img class="td" data-m="orig" alt="3D point cloud of the input"><p class="cap" style="padding-bottom:14px">Brightest 7% of voxels, as points.</p></section>`
++cards.map(c=>`<section class="p ${c.ok?'':'off'}" style="--c:${col(c)}"><header><span class="dot"></span><h3>${esc(c.info[0])}</h3>
+ ${c.ok?`<span class="kpis"><span><b id="c_${c.id}"></b>≥ 10 µm³</span><span><b id="n_${c.id}"></b>all objects</span><span><b id="m_${c.id}"></b>median µm³</span></span>`:''}</header>
+ ${c.ok?`<div class="lbl">Slice + outlines</div>${slice(c.id)}<p class="cap">Each colour is one cell; the same cell keeps its colour in every slice.</p>
+ <div class="lbl">3D</div><img class="td" data-m="${c.id}" alt="3D render of ${esc(c.info[0])} cells"><div class="flags">${flags(c)}</div>
+ ${c.note?`<div class="notes"><b>Presenter notes:</b> ${esc(c.note)}</div>`:''}`
+ :`<div class="body">${c.status==='running'?'Still running: ':'No output: '}${esc(c.reason)}</div>`}${about(c)}</section>`).join('');
+
+// bar charts: fixed model order (no ranking), colour follows the model
+function bars(el,val,fmt,tipf,inner){const o=ok(),mx=Math.max(...o.map(val),1e-9);
+ el.innerHTML=cards.map(c=>{if(!c.ok)return `<div class="row na" style="--c:${col(c)}"><span class="name"><span class="dot"></span>${esc(c.info[0])}</span><span class="track"></span><span class="val">no result</span></div>`;
+  return `<div class="row" style="--c:${col(c)}" data-tip="${esc(tipf(c))}"><span class="name"><span class="dot"></span>${esc(c.info[0])}</span>
+  <span class="track">${inner?`<span class="fill ghost" style="width:${(100*val(c)/mx).toFixed(1)}%"></span><span class="fill" style="width:${(100*inner(c)/mx).toFixed(1)}%"></span>`:`<span class="fill" style="width:${(100*val(c)/mx).toFixed(1)}%"></span>`}</span><span class="val">${fmt(c)}</span></div>`}).join('');}
+
+const tip=$('tip');
+function showTip(e,t){tip.textContent=t;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=e.clientY+16+'px';tip.hidden=false}
+document.addEventListener('mousemove',e=>{const r=e.target.closest&&e.target.closest('.row[data-tip]');if(r)showTip(e,r.dataset.tip);else if(!e.target.closest('.s'))tip.hidden=true});
+
+function draw(){const{z,o,k,v}=st;$('z').value=z;$('zn').textContent=`${+z+1} of ${Z}`;
+ document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[s.dataset.ctl])));
+ document.querySelectorAll('.base').forEach(i=>i.src=`images/orig_${z}.jpg`);
+ document.querySelectorAll('.ov').forEach(i=>{i.src=`images/${i.dataset.m}_${k}_${z}.png`;i.hidden=o!=='1'});
+ document.querySelectorAll('.td').forEach(i=>i.src=`images/${i.dataset.m}${i.dataset.m=='orig'?'':'_'+k}_${v}.png`);
+ const K=k==='raw'?'raw':'cleaned';
+ ok().forEach(c=>{$('c_'+c.id).textContent=c[k].n10;$('n_'+c.id).textContent=c[k].n;$('m_'+c.id).textContent=um(c[k].median)});
+ bars($('c1'),c=>c[k].n,c=>`${c[k].n10} <small>of ${c[k].n}</small>`,c=>`${c.info[0]}: ${c[k].n10} objects of at least 10 µm³, ${c[k].n} in total (${K})`,c=>c[k].n10);
+ bars($('c2'),c=>c[k].median,c=>`${um(c[k].median)} <small>µm³</small>`,c=>`${c.info[0]}: median ${c[k].median} µm³, middle 50% ${c[k].iqr} µm³ (${K})`);
+ const hd=[['Model'],['Cells<br>≥ 10 µm³','Objects of at least 10 µm³ in the selected labels'],['Objects (raw)','Objects the model returned'],['Cells (cleaned)','After the shared cleanup'],['Median size<br>µm³','Typical object volume'],['Middle 50%<br>µm³','Range of the middle half of object volumes'],
+  ['Volume<br>labelled %','Share of all voxels assigned to some cell'],['Touch image<br>edge %','Objects cut by the image border'],['Under 3<br>slices %','Objects only 1–2 slices deep; often fragments'],['In pieces<br>% (raw)','Raw IDs split into disconnected parts'],['Run time<br>min','Wall-clock time on the RTX 4050 laptop'],['Peak GPU<br>GB','Peak GPU memory reported by PyTorch']];
+ $('t').innerHTML='<tr>'+hd.map(([h,t])=>`<th${t?` title="${t}"`:''}>${h}</th>`).join('')+'</tr>'+ok().map(c=>{const s=c[k];
+  return `<tr><td><span class="name"><span class="dot" style="--c:${col(c)}"></span>${esc(c.info[0])}</span></td>`+[s.n10,c.raw.n,c.clean.n,s.median,s.iqr,s.cover,s.border,s.thin,c.raw.split,s.secs?(s.secs/60).toFixed(1):'–',s.gpu??'–'].map(x=>`<td>${x}</td>`).join('')+'</tr>'}).join('');
+ const o2=ok().filter(c=>c[k].cover<=50),wide=ok().filter(c=>c[k].cover>50),ns=o2.map(c=>c[k].n10),ms=o2.map(c=>c[k].median);
+ $('d').innerHTML=o2.length<2?'':`<p>With ${K} labels, <b>${esc(o2[ns.indexOf(Math.max(...ns))].info[0])}</b> found the most cells of at least 10 µm³ (${Math.max(...ns)}) and <b>${esc(o2[ns.indexOf(Math.min(...ns))].info[0])}</b> the fewest (${Math.min(...ns)}). The largest typical object comes from <b>${esc(o2[ms.indexOf(Math.max(...ms))].info[0])}</b> (median ${Math.max(...ms)} µm³), the smallest from <b>${esc(o2[ms.indexOf(Math.min(...ms))].info[0])}</b> (${Math.min(...ms)} µm³).</p>${wide.length?`<p>Left out of this comparison: ${wide.map(c=>`<b>${esc(c.info[0])}</b> (labels ${c[k].cover}% of the volume, so its objects include pieces of background)`).join(', ')}.</p>`:''}<p>Which result is right can only be judged by looking at the slices above.</p>`;
+ if(o2.every(c=>c[k].crop===0))$('foot').textContent='No object from any model touches the bottom crop edge (the tissue does not reach it). Input fingerprint (SHA-256): '+meta.sha256.slice(0,16)+'…';
+}
+$('z').max=Z-1;$('z').oninput=e=>{st.z=+e.target.value;draw()};
+document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(b){st[s.dataset.ctl]=b.dataset.v;draw()}});
+draw();
+
+// zoom: click a slice to widen its panel to full page width; click again to shrink
+document.addEventListener('click',e=>{const s=e.target.closest('.s');if(!s)return;const p=s.closest('.p');p.classList.toggle('big');p.scrollIntoView({block:'nearest'})});
+document.addEventListener('keydown',e=>{const s=document.activeElement;if((e.key==='Enter'||e.key===' ')&&s&&s.classList&&s.classList.contains('s')){e.preventDefault();s.click()}
+ // while a panel is zoomed, ← → step through slices (the slider handles its own arrows when focused)
+ if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&document.querySelector('.p.big')&&s!==$('z')){e.preventDefault();st.z=Math.max(0,Math.min(Z-1,st.z+(e.key==='ArrowRight'?1:-1)));draw()}});
+// hover: cell ID under the cursor (run-length lookup per slice)
+window.LBL={};ok().forEach(c=>['raw','clean'].forEach(k=>{const s=document.createElement('script');s.src=`labels/${c.id}_${k}.js`;document.head.append(s)}));
+function hit(s,e){const o=s.querySelector('.ov');if(!o||o.hidden)return 0;const r=s.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H),d=LBL[`${o.dataset.m}_${st.k}`];
+ if(!d)return 0;const a=d.runs[st.z];for(let j=0;j<a.length&&a[j]<=y;j+=4)if(a[j]==y&&x>=a[j+1]&&x<a[j+1]+a[j+2])return[a[j+3],d.cells[a[j+3]]];return 0}
+document.addEventListener('mousemove',e=>{const s=e.target.closest&&e.target.closest('.s');if(!s)return;const h=hit(s,e);
+ if(!h){tip.hidden=true;return}showTip(e,`Cell ${h[0]} · ${h[1][0]} µm³ · slices ${h[1][1]+1}–${h[1][2]+1}`)});
+
+// enlarge
+</script>
+</html>
